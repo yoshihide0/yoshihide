@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <!-- The icon's blue splash as liquid: ribbons with a dark volume, a bright body, a wet edge and
+       drops. The artwork is HELD - it does not move at all. Everything that still moves is the four
+       white beads running along the ribbons, and they live in `liquid-beads.svg`, layered over this
+       file at the same size.
+
+       Why the split, because this is the whole of the cost:
+       - An `<img>` is one raster surface. Anything animating inside it - a transform on a group, a
+         dash offset, a turbulence seed - makes the browser redraw that entire surface every frame,
+         filters and all. A held drawing is rastered once and then never touched again, so the
+         ribbons, the splash and the glow cost nothing after the first paint.
+       - The beads layer carries no filter and almost no geometry, so the one surface that does
+         redraw forty times a second is a handful of thin strokes on transparency.
+
+       And, so the held frame still looks like liquid when it is drawn:
+       - One static turbulence map per filter, generated once. The maps used to animate
+         `baseFrequency` over SMIL, which threw the noise away and built it again every frame.
+       - `color-interpolation-filters="sRGB"`: the default is linearRGB, which converts the whole
+         surface in and out of linear space for no visible gain here.
+       - Two octaves, not three. At these frequencies the third is noise below one device pixel.
+       - `y`/`height` are tight to the geometry. A displacement of scale 34 moves a pixel at most
+         17px, so 30% of the bounding box is generous; the old 220% tall region wasted most of its
+         surface on empty canvas. -->
+  <defs>
+    <linearGradient id="flow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0b3dff" stop-opacity="0"/>
+      <stop offset=".16" stop-color="#0b3dff" stop-opacity=".55"/>
+      <stop offset=".4" stop-color="#2f8cff"/>
+      <stop offset=".62" stop-color="#8fe9ff"/>
+      <stop offset=".82" stop-color="#2f8cff"/>
+      <stop offset="1" stop-color="#0b3dff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="wet" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#bff2ff" stop-opacity="0"/>
+      <stop offset=".3" stop-color="#d8f8ff" stop-opacity=".75"/>
+      <stop offset=".55" stop-color="#ffffff" stop-opacity=".95"/>
+      <stop offset=".78" stop-color="#a9ecff" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#a9ecff" stop-opacity="0"/>
+    </linearGradient>
+    <!-- the ambient wash is its own falloff: a radial gradient from .55 to zero over its radius,
+         which is the same picture a 46px gaussian blur was producing over three ellipses, for free -->
+    <radialGradient id="amb" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#1f66ff" stop-opacity=".55"/>
+      <stop offset=".35" stop-color="#1b5cf0" stop-opacity=".38"/>
+      <stop offset=".6" stop-color="#1144d8" stop-opacity=".22"/>
+      <stop offset=".82" stop-color="#0d3ad0" stop-opacity=".07"/>
+      <stop offset="1" stop-color="#0b3dff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="drop" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
+      <stop offset=".45" stop-color="#9deaff" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#2f8cff" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- the body: one static noise field, displacing whatever it is given -->
+    <filter id="liquid" x="-4%" y="-30%" width="108%" height="160%"
+            color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.007 0.016" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="34" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+
+    <!-- the soft under-ribbon: a wider, looser field with the glow built into the same pass -->
+    <filter id="liquidSoft" x="-6%" y="-34%" width="112%" height="168%"
+            color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.005 0.012" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+
+    <!-- the wet edge: the same field as the body, tightened by a 1.4px blur so the highlight
+         reads as surface tension rather than a drawn line -->
+    <filter id="wetEdge" x="-4%" y="-30%" width="108%" height="160%"
+            color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.007 0.016" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="34" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="1.4"/>
+    </filter>
+  </defs>
+
+  <!-- the room the liquid lights, breathing: the falloff lives in the gradient, not in a blur -->
+  <g>
+    <ellipse cx="230" cy="150" rx="360" ry="240" fill="url(#amb)" opacity=".85"/>
+    <ellipse cx="1400" cy="760" rx="380" ry="250" fill="url(#amb)" opacity=".5"/>
+    <ellipse cx="1240" cy="120" rx="300" ry="180" fill="url(#amb)" opacity=".38"/>
+  </g>
+
+  <!-- upper flow: the wordmark's shoulder line -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M-90 206C210 96 392 330 668 282S1088 108 1310 190s256 128 420 58"
+          stroke="#0b3dff" stroke-width="64" opacity=".5" filter="url(#liquidSoft)"/>
+    <path d="M-90 206C210 96 392 330 668 282S1088 108 1310 190s256 128 420 58"
+          stroke="url(#flow)" stroke-width="26" opacity=".95" filter="url(#liquid)"/>
+    <path d="M-90 196C214 88 396 318 672 270S1092 96 1314 178s252 126 416 56"
+          stroke="url(#wet)" stroke-width="3.6" opacity="1" filter="url(#wetEdge)"/>
+  </g>
+
+  <!-- lower flow: the console's horizon, running the other way -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M-100 760c270-118 500 62 760-24s430-224 660-150 262 40 400-16"
+          stroke="#0b3dff" stroke-width="58" opacity=".45" filter="url(#liquidSoft)"/>
+    <path d="M-100 760c270-118 500 62 760-24s430-224 660-150 262 40 400-16"
+          stroke="url(#flow)" stroke-width="24" opacity=".95" filter="url(#liquid)"/>
+    <path d="M-100 748c270-116 500 60 760-26s430-222 660-148 260 38 398-18"
+          stroke="url(#wet)" stroke-width="3.2" opacity="1" filter="url(#wetEdge)"/>
+  </g>
+
+  <!-- the splash: a fan of strands off the lower right corner -->
+  <g fill="none" stroke-linecap="round" filter="url(#liquid)">
+    <path d="M1120 940c-24-186 96-300 238-372s234-118 336-260" stroke="url(#flow)" stroke-width="17" opacity=".72"/>
+    <path d="M1170 950c-10-170 92-270 210-336s206-104 300-224" stroke="url(#flow)" stroke-width="9" opacity=".6"/>
+    <path d="M1068 950c-34-206 92-338 240-420s236-124 340-282" stroke="url(#flow)" stroke-width="6" opacity=".5"/>
+  </g>
+  <path d="M1126 936c-22-182 94-296 234-368s232-116 334-256"
+        stroke="url(#wet)" stroke-width="2.6" opacity=".9" filter="url(#wetEdge)" fill="none" stroke-linecap="round"/>
+
+  <!-- a thread rising on the right, the icon's crackle -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M1420 20c-40 96 46 150-18 240s-76 96-30 196"
+          stroke="url(#flow)" stroke-width="8" opacity=".8" filter="url(#liquid)"/>
+  </g>
+
+  <!-- the splash's run-off: fat, soft beads where the ribbons were pulled apart -->
+  <g filter="url(#liquidSoft)">
+    <ellipse cx="196" cy="128" rx="58" ry="18" transform="rotate(-16 196 128)" fill="url(#flow)" opacity=".9"/>
+    <ellipse cx="1196" cy="742" rx="72" ry="22" transform="rotate(-34 1196 742)" fill="url(#flow)" opacity=".9"/>
+    <ellipse cx="1276" cy="266" rx="40" ry="13" transform="rotate(22 1276 266)" fill="url(#flow)" opacity=".75"/>
+    <path d="M1382 786c34 6 52 30 40 52-12 22-44 20-56-2-10-20-2-46 16-50z" fill="url(#flow)" opacity=".85"/>
+  </g>
+
+  <g fill="url(#drop)">
+    <circle cx="330" cy="238" r="4.2"/>
+    <circle cx="392" cy="196" r="2.2" opacity=".8"/>
+    <circle cx="1088" cy="176" r="3.4" opacity=".85"/>
+    <circle cx="1176" cy="214" r="1.8" opacity=".6"/>
+    <circle cx="230" cy="742" r="3.8" opacity=".8"/>
+    <circle cx="832" cy="742" r="2" opacity=".55"/>
+    <circle cx="1310" cy="640" r="4.6" opacity=".8"/>
+    <circle cx="1392" cy="560" r="2.4" opacity=".6"/>
+  </g>
+</svg>
